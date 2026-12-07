@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ token }}">
+  <title>Month-End Basket | Retail analysis</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body data-household="{{ number if number is not none else '' }}">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="top-inner">
+      <a class="wordmark" href="/">Month-End Basket</a>
+      <nav aria-label="Main">
+        <a href="/">Overview</a>
+        <a href="/households">Households</a>
+        <a href="/baskets">Basket pairs</a>
+        <a href="/retention">Retention</a>
+        <a href="/forecast">Forecast</a>
+        <a href="/upload">CSV upload</a>
+      </nav>
+      <button class="signout" type="button" id="logout">Sign out</button>
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    <div id="notice" class="notice" role="status" hidden></div>
+    <div id="dataset-bar" class="dataset">
+      <label for="dataset">Dataset</label>
+      <select id="dataset">
+        <option value="course">Course sample</option>
+        <option value="upload" hidden>Latest CSV upload</option>
+      </select>
+    </div>
+    <section id="overview" class="page" hidden>
+      <div class="heading">
+        <h1>Month-end shopping</h1>
+        <p>Compare the final seven calendar days of August through December.</p>
+      </div>
+      <div class="filters" aria-label="Dashboard filters">
+        <label>Year<select id="year"><option value="">All years</option></select></label>
+        <label>Region<select id="region"><option value="">All regions</option></select></label>
+        <label>Department<select id="department"><option value="">All departments</option></select></label>
+      </div>
+      <div class="metrics" id="overview-metrics" aria-live="polite"></div>
+      <div class="overview-grid">
+        <article class="panel">
+          <h2>Net sales by month</h2>
+          <p class="panel-note">Sales for the sampled days, grouped by year.</p>
+          <div id="monthly-chart"></div>
+        </article>
+        <article class="panel">
+          <h2>Sales by department</h2>
+          <p class="panel-note">Net sales in the selected period.</p>
+          <div id="department-chart" class="rank"></div>
+        </article>
+      </div>
+      <aside class="insight" id="overview-insight" hidden></aside>
+    </section>
+    <section id="household" class="page" hidden>
+      <div class="heading">
+        <h1>Household lookup</h1>
+        <p>Search the joined household, transaction, and product data.</p>
+      </div>
+      <form id="lookup-form" class="filters">
+        <label>Household number<input id="household-number" placeholder="10" inputmode="numeric" pattern="[0-9]{1,14}" maxlength="14" required></label>
+        <button type="submit">Search</button>
+        <a class="quick" href="/households/10">Open household 10</a>
+      </form>
+      <article id="lookup-result" class="panel" hidden>
+        <div class="result-heading">
+          <div><h2 id="lookup-title"></h2><p id="lookup-note" class="panel-note"></p></div>
+          <p id="lookup-profile"></p>
+        </div>
+        <div id="lookup-table"></div>
+        <div class="pager" id="pager" hidden>
+          <button class="secondary" type="button" id="previous">Previous</button>
+          <span id="position"></span>
+          <button class="secondary" type="button" id="next">Next</button>
+        </div>
+      </article>
+    </section>
+    <section id="baskets" class="page" hidden>
+      <div class="heading">
+        <h1>What shoppers buy together</h1>
+        <p>Commodity pairs from baskets with at least one positive-unit purchase.</p>
+      </div>
+      <aside class="insight" id="basket-insight" hidden></aside>
+      <article class="panel">
+        <h2>Pairs ranked by lift</h2>
+        <p class="panel-note" id="basket-note"></p>
+        <div id="basket-table"></div>
+      </article>
+      <p class="fine-print">Support is the share of all baskets with both categories. Confidence is the share of baskets with the first category that also contain the second. A lift greater than 1 means the pair appears together more often than expected if the categories were independent.</p>
+    </section>
+    <section id="retention" class="page" hidden>
+      <div class="heading">
+        <h1>Households shopping less</h1>
+        <p>Compare distinct shopping dates in the same sampled months across two years.</p>
+      </div>
+      <div class="metrics retention-metrics" id="retention-metrics"></div>
+      <aside class="insight" id="retention-insight" hidden></aside>
+      <article class="panel">
+        <h2>Households to review</h2>
+        <p class="panel-note" id="retention-note"></p>
+        <div id="retention-table"></div>
+        <button class="secondary more" id="retention-more" type="button" hidden>Show all</button>
+      </article>
+    </section>
+    <section id="forecast" class="page" hidden>
+      <div class="heading">
+        <h1>Do holidays help predict demand?</h1>
+        <p>Daily food units, with U.S. federal holidays joined by date.</p>
+      </div>
+      <div class="metrics forecast-metrics" id="forecast-metrics"></div>
+      <aside class="insight" id="forecast-insight" hidden></aside>
+      <article class="panel" id="forecast-panel">
+        <div class="result-heading">
+          <div><h2>2019 held-out days</h2><p class="panel-note">Each point is a sampled day. Gray bands mark dates within two days of a holiday.</p></div>
+          <label id="forecast-toggle"><input type="checkbox" id="show-baseline"> Show weekday baseline</label>
+        </div>
+        <div id="daily-chart"><canvas id="forecast-canvas" role="img" aria-label="Daily actual and predicted food units on the held-out 2019 dates"></canvas><div id="forecast-legend" class="legend"></div></div>
+        <details><summary>View daily forecast values</summary><div id="forecast-table"></div></details>
+      </article>
+      <p class="fine-print" id="forecast-note"></p>
+    </section>
+    <section id="upload" class="page" hidden>
+      <div class="heading">
+        <h1>Load another CSV dataset</h1>
+        <p>Upload three matching files. The course sample stays available in the dataset menu.</p>
+      </div>
+      <form id="upload-form" class="panel upload-form" enctype="multipart/form-data" method="post">
+        <label>Households<input name="households" type="file" accept=".csv,text/csv" required></label>
+        <label>Products<input name="products" type="file" accept=".csv,text/csv" required></label>
+        <label>Transactions<input name="transactions" type="file" accept=".csv,text/csv" required></label>
+        <p class="fine-print">Use the course column headers. The app keeps eligible month-end transactions and replaces the latest upload only after all three files pass validation. Limit 24 MB combined.</p>
+        <button type="submit" id="upload-button">Load CSV files</button>
+      </form>
+      <article id="upload-result" class="panel" hidden><h2>Dataset loaded</h2><div id="upload-table"></div><a href="/households">Search the uploaded households</a></article>
+    </section>
+    <footer>Retail Sales in the U.S. case study <span aria-hidden="true">/</span> Intro to Cloud Computing</footer>
+  </main>
+</body>
+</html>

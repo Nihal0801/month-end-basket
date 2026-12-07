@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.sqlite
+*.building
+.env
+delivery/
+reviewer-access.txt
+
+# Course data and provisioning bundles
+The_Complete_Retail_Journey_Sample.zip
+400_*.csv
+Cloud_Run_Deployment_Bundle.zip
+.DS_Store
